@@ -76,8 +76,9 @@ async function buildWorkbook(
 // A budget, not a performance assertion: the first test in a file loads
 // exceljs and jszip cold. On a loaded CI runner, with coverage
 // instrumentation, that alone has exceeded vitest's 5 s default
-// (2026-10-21, two files at once). A fast run never waits for it.
-const EXCEL_TEST_BUDGET_MS = 30_000;
+// (2026-10-21, two files at once), and on 2026-12-26 it exceeded 30 s.
+// A fast run never waits for it.
+const EXCEL_TEST_BUDGET_MS = 120_000;
 
 describe(
   "excel-to-bpmn: layer 2 — streaming read (OP-114)",

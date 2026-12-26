@@ -14,7 +14,7 @@
 
 # ARCTOS API Reference
 
-**Generated:** 2026-11-04 · **Source:** `apps/web/src/app/api/**/route.ts`
+**Generated:** 2026-12-26 · **Source:** `apps/web/src/app/api/**/route.ts`
 
 Base URL: `/api/v1`. Authentication is session-based (Auth.js); roles are
 checked per organisation context.
@@ -23,12 +23,12 @@ checked per organisation context.
 
 | Metric | Value |
 |---|---:|
-| Route files | 1586 |
-| Method/path operations | 2348 |
-| Routes with an auth gate (`withAuth`) | 1525 |
+| Route files | 1587 |
+| Method/path operations | 2349 |
+| Routes with an auth gate (`withAuth`) | 1526 |
 | Routes with a module gate (`requireModule`) | 1075 |
 | Routes reading a pagination parameter | 29 |
-| Routes emitting RFC 7807 `problem+json` | 1501 |
+| Routes emitting RFC 7807 `problem+json` | 1502 |
 | Routes outside `/api/v1` | 2 |
 
 Every row below is derived from a file that exists; a path that is not listed
@@ -1535,6 +1535,7 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/marketplace/security-scans` | session | — | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/marketplace/versions` | session | — | — | problem+json (wrapper) |  |
 | GET, PATCH | `/api/v1/marketplace/versions/:id` | session | — | — | problem+json (wrapper) |  |
+| PATCH | `/api/v1/marketplace/versions/:id/status` | admin | — | — | problem+json (wrapper) |  |
 
 ## Maturity
 
@@ -2340,4 +2341,4 @@ it is not a gap in this document.
 
 ---
 
-_1586 routes, 2348 operations. Regenerate with `node scripts/generate-api-reference.mjs`._
+_1587 routes, 2349 operations. Regenerate with `node scripts/generate-api-reference.mjs`._

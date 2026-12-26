@@ -1,5 +1,5 @@
-import { db, simulationScenario } from "@grc/db";
-import { createSimulationScenarioSchema } from "@grc/shared";
+import { db, process as processTable, simulationScenario } from "@grc/db";
+import { createAbacSimulationScenarioSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
 import { eq, and } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
@@ -7,6 +7,7 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { checkOrgRefs } from "@/lib/org-refs";
 
 // POST /api/v1/processes/:id/simulation/scenarios — Create simulation scenario
 export const POST = withErrorHandler(async function POST(
@@ -20,13 +21,23 @@ export const POST = withErrorHandler(async function POST(
   if (moduleCheck) return moduleCheck;
 
   const { id: processId } = await params;
-  const body = createSimulationScenarioSchema.safeParse(await req.json());
+  // This route used the schema of the risk simulations
+  // (/api/v1/simulations/scenarios), which requires a simulationType this
+  // table does not have and knows none of its columns: a correct request was
+  // rejected, and case count, period and resources could never be set.
+  const body = createAbacSimulationScenarioSchema.safeParse(await req.json());
   if (!body.success) {
     return Response.json(
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
   }
+  // A foreign-key check does not go through row level security: the process
+  // must be one of the caller's organisation.
+  const refError = await checkOrgRefs(ctx.orgId, [
+    { field: "processId", id: processId, table: processTable },
+  ]);
+  if (refError) return refError;
 
   const result = await withAuditContext(ctx, async (tx) => {
     const [created] = await tx

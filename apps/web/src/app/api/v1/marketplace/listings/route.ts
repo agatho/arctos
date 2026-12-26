@@ -2,8 +2,10 @@ import {
   db,
   marketplaceCategory,
   marketplaceListing,
+  marketplacePublisher,
   toNumericInput,
 } from "@grc/db";
+import { checkOrgRefs } from "@/lib/org-refs";
 import { eq, and, sql, desc, asc, ilike, inArray } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
@@ -94,6 +96,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth("admin");
   if (ctx instanceof Response) return ctx;
   const body = createMktplaceListingSchema.parse(await req.json());
+  // A foreign-key check does not go through row level security: the
+  // publisher must be one of the caller's organisation.
+  const refError = await checkOrgRefs(ctx.orgId, [
+    { field: "publisherId", id: body.publisherId, table: marketplacePublisher },
+  ]);
+  if (refError) return refError;
 
   const result = await withAuditContext(ctx, async (tx) => {
     const [created] = await tx

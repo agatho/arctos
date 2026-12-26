@@ -186,10 +186,6 @@ export const createMarketplaceListingSchema = z.object({
   priceYearly: z.number().int().min(0).optional(),
 });
 
-export const updateMarketplaceListingSchema = createMarketplaceListingSchema
-  .partial()
-  .omit({ pluginId: true });
-
 export type CreatePluginInput = z.infer<typeof createPluginSchema>;
 export type UpdatePluginInput = z.infer<typeof updatePluginSchema>;
 export type InstallPluginInput = z.infer<typeof installPluginSchema>;
@@ -201,7 +197,4 @@ export type UpdatePluginSettingInput = z.infer<
 >;
 export type CreateMarketplaceListingInput = z.infer<
   typeof createMarketplaceListingSchema
->;
-export type UpdateMarketplaceListingInput = z.infer<
-  typeof updateMarketplaceListingSchema
 >;

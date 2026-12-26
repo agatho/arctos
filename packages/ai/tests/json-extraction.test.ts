@@ -55,11 +55,15 @@ describe("safeJsonParse", () => {
   // Time bound, not a behaviour test. Measured curve of the old regex
   // `/\{[\s\S]*\}/`: 20k -> 183 ms, 40k -> 740 ms, 50k -> 1129 ms. The linear
   // version needs a few milliseconds; the budget lies in between.
-  it("stays within the time budget for 50,000 opening braces", () => {
-    const pathological = "{".repeat(50_000);
+  // The input is four times the measured 50k and the budget 5 s: the old,
+  // quadratic version needs about 18 s for it, the linear one milliseconds.
+  // A budget of 250 ms at 50k failed on a loaded CI runner (2 s measured)
+  // although nothing had changed.
+  it("stays within the time budget for 200,000 opening braces", () => {
+    const pathological = "{".repeat(200_000);
     const started = performance.now();
     expect(safeJsonParse(pathological)).toBeNull();
-    expect(performance.now() - started).toBeLessThan(250);
+    expect(performance.now() - started).toBeLessThan(5000);
   });
 });
 
@@ -124,12 +128,15 @@ describe("parseBatchTranslateResponse", () => {
   // match whitespace, which is the polynomial pair. Measured on
   // "```" + n spaces without a closing fence: 50k -> 192 ms,
   // 120k -> 1138 ms. Without `\s*` the same input takes under 1 ms.
-  it("stays within the time budget for an unterminated fence with 120,000 spaces", () => {
-    const pathological = "```" + " ".repeat(120_000);
+  // 480,000 spaces and a budget of 5 s, for the same reason as above: the
+  // old pattern needs about 18 s there, and 250 ms is not safe on a loaded
+  // runner.
+  it("stays within the time budget for an unterminated fence with 480,000 spaces", () => {
+    const pathological = "```" + " ".repeat(480_000);
     const started = performance.now();
     expect(() => parseBatchTranslateResponse(pathological, ["title"])).toThrow(
       "Failed to parse AI translation response as JSON",
     );
-    expect(performance.now() - started).toBeLessThan(250);
+    expect(performance.now() - started).toBeLessThan(5000);
   });
 });

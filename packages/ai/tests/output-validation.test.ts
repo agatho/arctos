@@ -252,10 +252,14 @@ describe("parseJsonArray", () => {
   // input (measured: 20k -> 186 ms, 40k -> 734 ms, 50k -> 1124 ms — cleanly
   // quadratic), the linear version ~4 ms. The budget is set so that the old
   // version reliably breaks it and the new one has ~50x headroom.
-  it("stays within the time budget for 50,000 opening brackets", () => {
-    const pathological = "[".repeat(50_000);
+  // The input is four times the measured 50k and the budget 5 s: the old,
+  // quadratic version needs about 18 s for it, the linear one milliseconds.
+  // A budget of 250 ms at 50k failed on a loaded CI runner (2 s measured)
+  // although nothing had changed.
+  it("stays within the time budget for 200,000 opening brackets", () => {
+    const pathological = "[".repeat(200_000);
     const started = performance.now();
     expect(parseJsonArray(pathological)).toBeNull();
-    expect(performance.now() - started).toBeLessThan(250);
+    expect(performance.now() - started).toBeLessThan(5000);
   });
 });

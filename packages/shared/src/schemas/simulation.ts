@@ -81,7 +81,7 @@ export const createSimulationParameterSchema = z.object({
   maxValue: z.number().optional(),
   defaultValue: z.number().optional(),
   distribution: z
-    .enum(["normal", "uniform", "triangular", "lognormal", "pert"])
+    .enum(["normal", "uniform", "triangular", "lognormal", "pert", "fixed"])
     .default("normal"),
   unit: z.string().max(50).optional(),
 });

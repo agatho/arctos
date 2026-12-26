@@ -33,6 +33,16 @@
     "incomplete": "Incomplete",
     "quality_issue": "Quality Issue"
   },
+  "ruleGap": {
+    "missing_evidence": {
+      "title": "No evidence for “{control}”",
+      "description": "The control has no evidence attached; its review period is {period} days."
+    },
+    "outdated": {
+      "title": "Outdated evidence for “{control}”",
+      "description": "All {count} evidence items are older than twice the review period ({period} days)."
+    }
+  },
   "gapStatus": {
     "open": "Open",
     "acknowledged": "Acknowledged",

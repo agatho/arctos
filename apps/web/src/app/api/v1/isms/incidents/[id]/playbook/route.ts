@@ -16,6 +16,10 @@ import { activatePlaybook } from "@/lib/playbook-engine";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import {
+  countCompletedTasks,
+  playbookPhaseStatus,
+} from "@/lib/playbook-progress";
 import { log } from "@/lib/logger";
 
 // POST /api/v1/isms/incidents/[id]/playbook — Activate playbook for incident
@@ -150,27 +154,17 @@ export const GET = withErrorHandler(async function GET(
       const meta = t.metadata as Record<string, unknown> | null;
       return meta?.phaseId === phase.id;
     });
-    const completed = phaseTasks.filter(
-      (t) => t.status === "done" || t.status === "cancelled",
-    ).length;
-    const phaseDeadline = new Date(
-      activationTime.getTime() + phase.deadlineHoursRelative * 60 * 60 * 1000,
+    const completed = countCompletedTasks(phaseTasks);
+    const status = playbookPhaseStatus(
+      phase,
+      phases,
+      {
+        status: activation.status,
+        currentPhaseId: activation.currentPhaseId,
+        activatedAt: activationTime,
+      },
+      now,
     );
-
-    let status: "completed" | "active" | "future" | "overdue" = "future";
-    if (activation.currentPhaseId === phase.id) {
-      status = now > phaseDeadline ? "overdue" : "active";
-    } else {
-      // Check if this phase is before or after current
-      const currentPhase = phases.find(
-        (p) => p.id === activation.currentPhaseId,
-      );
-      if (currentPhase && phase.sortOrder < currentPhase.sortOrder) {
-        status = "completed";
-      } else if (activation.status === "completed") {
-        status = "completed";
-      }
-    }
 
     return {
       id: phase.id,
@@ -206,9 +200,7 @@ export const GET = withErrorHandler(async function GET(
     .limit(50);
 
   // Compute completed count
-  const completedCount = playbookTasks.filter(
-    (t) => t.status === "done" || t.status === "cancelled",
-  ).length;
+  const completedCount = countCompletedTasks(playbookTasks);
 
   return Response.json({
     data: {
@@ -224,9 +216,7 @@ export const GET = withErrorHandler(async function GET(
             sortOrder: currentPhaseData.sortOrder,
             deadlineHoursRelative: currentPhaseData.deadlineHoursRelative,
             tasksTotal: currentPhaseTasks.length,
-            tasksCompleted: currentPhaseTasks.filter(
-              (t) => t.status === "done" || t.status === "cancelled",
-            ).length,
+            tasksCompleted: countCompletedTasks(currentPhaseTasks),
           }
         : null,
       phases: phaseStatuses,

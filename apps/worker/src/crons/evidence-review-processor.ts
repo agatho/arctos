@@ -15,6 +15,7 @@ import {
 } from "@grc/db";
 import {
   EVIDENCE_REVIEW_MODEL,
+  evidenceGapTexts,
   reviewEvidence,
   reviewPeriodDays,
 } from "@grc/shared";
@@ -119,10 +120,11 @@ async function runReview(jobId: string): Promise<void> {
           controlId: c.id,
           gapType: "missing_evidence",
           severity: "high",
-          title: `No evidence for "${c.title}"`,
-          description: `The control has no evidence attached; its review period is ${reviewPeriodDays(c.frequency)} days.`,
-          suggestedRemediation:
-            "Attach evidence of the latest execution of the control.",
+          ...evidenceGapTexts({
+            type: "missing_evidence",
+            controlTitle: c.title,
+            periodDays: reviewPeriodDays(c.frequency),
+          }),
         });
       } else if (own.every((x) => x.r.freshness === 0)) {
         gaps.push({
@@ -131,10 +133,12 @@ async function runReview(jobId: string): Promise<void> {
           controlId: c.id,
           gapType: "outdated",
           severity: "medium",
-          title: `Outdated evidence for "${c.title}"`,
-          description: `All ${own.length} evidence item(s) are older than twice the review period (${own[0]!.r.periodDays} days).`,
-          suggestedRemediation:
-            "Collect evidence of a current execution of the control.",
+          ...evidenceGapTexts({
+            type: "outdated",
+            controlTitle: c.title,
+            periodDays: own[0]!.r.periodDays,
+            evidenceCount: own.length,
+          }),
         });
       }
     }

@@ -1,4 +1,4 @@
-import { db, marketplaceInstallation } from "@grc/db";
+import { db, marketplaceInstallation, marketplaceVersion } from "@grc/db";
 import { eq, and } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { updateInstallationSchema } from "@grc/shared";
@@ -36,6 +36,32 @@ export const PATCH = withErrorHandler(async function PATCH(
   if (ctx instanceof Response) return ctx;
   const { id } = await params;
   const body = updateInstallationSchema.parse(await req.json());
+  if (body.versionId) {
+    // A foreign-key check does not go through row level security: the new
+    // version must be a version of the installed listing, in the caller's
+    // organisation.
+    const [match] = await db
+      .select({ id: marketplaceVersion.id })
+      .from(marketplaceVersion)
+      .innerJoin(
+        marketplaceInstallation,
+        eq(marketplaceInstallation.listingId, marketplaceVersion.listingId),
+      )
+      .where(
+        and(
+          eq(marketplaceVersion.id, body.versionId),
+          eq(marketplaceVersion.orgId, ctx.orgId),
+          eq(marketplaceInstallation.id, id),
+          eq(marketplaceInstallation.orgId, ctx.orgId),
+        ),
+      );
+    if (!match) {
+      return Response.json(
+        { error: "versionId is not a version of the installed listing" },
+        { status: 422 },
+      );
+    }
+  }
   const result = await withAuditContext(ctx, async (tx) => {
     const [updated] = await tx
       .update(marketplaceInstallation)

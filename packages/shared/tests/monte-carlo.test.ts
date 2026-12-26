@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { monteCarloInput, simulateAnnualLoss } from "../src/monte-carlo";
+import { createSimulationParameterSchema } from "../src/schemas/simulation";
 
 const param = (
   parameterKey: string,
@@ -31,10 +32,55 @@ describe("monteCarloInput", () => {
     ).toMatch(/min <= default <= max/);
     expect(
       monteCarloInput([
-        param("frequency", 1, 2, 3, "lognormal"),
+        param("frequency", 1, 2, 3, "weibull"),
         param("impact", 1, 2, 3),
       ]),
     ).toMatch(/not supported/);
+    expect(
+      monteCarloInput([
+        param("frequency", 1, 2, 3),
+        param("impact", 0, 2, 3, "lognormal"),
+      ]),
+    ).toMatch(/lognormal distribution needs min > 0/);
+  });
+
+  it("accepts every distribution the parameter API accepts", () => {
+    for (const d of createSimulationParameterSchema.shape.distribution.unwrap()
+      .options) {
+      expect(
+        typeof monteCarloInput([
+          param("frequency", 1, 2, 3, d),
+          param("impact", 100, 200, 900, d),
+        ]),
+        d,
+      ).toBe("object");
+    }
+  });
+});
+
+describe("pert and lognormal impact", () => {
+  const run = (distribution: string) => {
+    const input = monteCarloInput([
+      param("frequency", null, 1, null, "fixed"),
+      param("impact", 1000, 2000, 9000, distribution),
+    ]);
+    if (typeof input === "string") throw new Error(input);
+    return simulateAnnualLoss(input, 40000, 0.9, "seed-" + distribution);
+  };
+
+  it("pert has the mean (min + 4 x mode + max) / 6", () => {
+    // One event per year on average, so E[loss] = E[impact] = 3000.
+    const r = run("pert");
+    expect(r.annualLoss.mean).toBeGreaterThan(2850);
+    expect(r.annualLoss.mean).toBeLessThan(3150);
+  });
+
+  it("lognormal is centred on the default and is reproducible", () => {
+    // Median 2000, sigma = ln(9) / 6: mean = 2000 x exp(sigma^2 / 2) = 2139.
+    const r = run("lognormal");
+    expect(r.annualLoss.mean).toBeGreaterThan(2000);
+    expect(r.annualLoss.mean).toBeLessThan(2280);
+    expect(run("lognormal").annualLoss.mean).toBe(r.annualLoss.mean);
   });
 });
 

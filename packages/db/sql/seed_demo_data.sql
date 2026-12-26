@@ -121,6 +121,14 @@ VALUES (
 -- 2. Risks (5 risks linked to Cambridge Taxonomy)
 -- ─────────────────────────────────────────────────────────────────────────────
 
+-- [OP-317] `catalog_entry_id` of the five risks and eight controls below used
+-- to be thirteen hard-coded UUIDs that no seed creates: the catalogue seeds
+-- insert their entries with `gen_random_uuid()`. Every link dangled, so the
+-- framework coverage of the demo tenant was 0 %. The id is now resolved from
+-- the entry CODE, which is stable across re-seeds; a missing catalogue leaves
+-- the column NULL. The repair block at the end of this file re-points rows
+-- that an earlier run already inserted with a dangling id.
+
 -- RSK-001: Ransomware attack → Cambridge TC.CA.01
 INSERT INTO risk (id, org_id, title, description, risk_category, risk_source, status, owner_id,
   inherent_likelihood, inherent_impact, residual_likelihood, residual_impact,
@@ -140,7 +148,7 @@ VALUES (
   4, 5, 2, 4,
   20, 8,
   'mitigate',
-  '6b0c7c54-d659-4ec4-a206-7f24219e13e8', -- TC.CA.01 Ransomware / destructive malware
+  (SELECT ce.id FROM catalog_entry ce JOIN catalog c ON c.id = ce.catalog_id WHERE c.source = 'cambridge_taxonomy_v2' AND ce.code = 'TC.CA.01' LIMIT 1), -- TC.CA.01 Ransomware / destructive malware
   'cambridge_taxonomy_v2',
   500000.00, 5000000.00, 2000000.00,
   '2026-06-30',
@@ -166,7 +174,7 @@ VALUES (
   3, 4, 2, 3,
   12, 6,
   'mitigate',
-  'ced74883-f82d-41ec-a900-fb96a100c90d', -- TC.CA.04 Supply chain cyber attack
+  (SELECT ce.id FROM catalog_entry ce JOIN catalog c ON c.id = ce.catalog_id WHERE c.source = 'cambridge_taxonomy_v2' AND ce.code = 'TC.CA.04' LIMIT 1), -- TC.CA.04 Supply chain cyber attack
   'cambridge_taxonomy_v2',
   200000.00, 1500000.00, 600000.00,
   '2026-06-30',
@@ -192,7 +200,7 @@ VALUES (
   3, 5, 2, 4,
   15, 8,
   'mitigate',
-  'd8f84ab1-8ccb-4194-b9e6-f011dc6aad68', -- SH.LG.03 Data privacy enforcement
+  (SELECT ce.id FROM catalog_entry ce JOIN catalog c ON c.id = ce.catalog_id WHERE c.source = 'cambridge_taxonomy_v2' AND ce.code = 'SH.LG.03' LIMIT 1), -- SH.LG.03 Data privacy enforcement
   'cambridge_taxonomy_v2',
   100000.00, 10000000.00, 2500000.00,
   '2026-06-30',
@@ -218,7 +226,7 @@ VALUES (
   2, 3, 2, 2,
   6, 4,
   'mitigate',
-  '00ff7a2c-bb2e-442c-b5c4-6b01b988fcfc', -- SH.SR.03 Skills shortage / labor crisis
+  (SELECT ce.id FROM catalog_entry ce JOIN catalog c ON c.id = ce.catalog_id WHERE c.source = 'cambridge_taxonomy_v2' AND ce.code = 'SH.SR.03' LIMIT 1), -- SH.SR.03 Skills shortage / labor crisis
   'cambridge_taxonomy_v2',
   50000.00, 500000.00, 200000.00,
   '2026-09-30',
@@ -244,7 +252,7 @@ VALUES (
   3, 4, 2, 3,
   12, 6,
   'mitigate',
-  '7f94c8f7-9405-425c-9706-16638cc6e8b7', -- TC.TF.01 Cloud / SaaS outage
+  (SELECT ce.id FROM catalog_entry ce JOIN catalog c ON c.id = ce.catalog_id WHERE c.source = 'cambridge_taxonomy_v2' AND ce.code = 'TC.TF.01' LIMIT 1), -- TC.TF.01 Cloud / SaaS outage
   'cambridge_taxonomy_v2',
   100000.00, 2000000.00, 750000.00,
   '2026-06-30',
@@ -271,7 +279,7 @@ VALUES (
   'effective',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   'Informationssicherheit',
-  '7a9e6de7-66a8-41a1-9c82-049bbc8429e2', -- A.5.1
+  (SELECT id FROM control_catalog_entry WHERE code = 'A.5.1' AND is_active = true ORDER BY catalog_id LIMIT 1), -- A.5.1
   NULL, 5000.00, 'EUR',
   'd0000000-0000-0000-0000-000000000002', -- ISMS Budget
   'Jährliche Ueberprüfung und Aktualisierung durch CISO-Team',
@@ -294,7 +302,7 @@ VALUES (
   'effective',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   'IT-Sicherheit',
-  'a49f1d27-1b36-45f9-aebd-f1fe4ba90cad', -- A.5.15
+  (SELECT id FROM control_catalog_entry WHERE code = 'A.5.15' AND is_active = true ORDER BY catalog_id LIMIT 1), -- A.5.15
   NULL, 25000.00, 'EUR',
   'd0000000-0000-0000-0000-000000000005', -- IT Security Operations
   'IAM-Tooling und quartalsweise Rezertifizierungskampagnen',
@@ -317,7 +325,7 @@ VALUES (
   'effective',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   'IT-Betrieb',
-  'd6b6d1a4-788a-4057-834d-d8a39f4ea535', -- A.8.13
+  (SELECT id FROM control_catalog_entry WHERE code = 'A.8.13' AND is_active = true ORDER BY catalog_id LIMIT 1), -- A.8.13
   50000.00, 15000.00, 'EUR',
   'd0000000-0000-0000-0000-000000000002', -- ISMS Budget
   'Initiale Einrichtung Backup-Infrastruktur + laufende Speicher- und Lizenzkosten',
@@ -340,7 +348,7 @@ VALUES (
   'effective',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   'IT-Sicherheit',
-  'ca089b3e-b7e1-43d2-bbee-0610d9cf5863', -- A.8.8
+  (SELECT id FROM control_catalog_entry WHERE code = 'A.8.8' AND is_active = true ORDER BY catalog_id LIMIT 1), -- A.8.8
   NULL, 35000.00, 'EUR',
   'd0000000-0000-0000-0000-000000000005', -- IT Security Operations
   'Vulnerability-Scanner-Lizenz und externer Penetrationstest',
@@ -363,7 +371,7 @@ VALUES (
   'implemented',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   'Informationssicherheit',
-  'e2d523fb-8c1f-473c-a1f9-d9aac7aa9250', -- A.5.24
+  (SELECT id FROM control_catalog_entry WHERE code = 'A.5.24' AND is_active = true ORDER BY catalog_id LIMIT 1), -- A.5.24
   NULL, 10000.00, 'EUR',
   'd0000000-0000-0000-0000-000000000002', -- ISMS Budget
   'SIEM-Anteil und jährliche Tabletop-Exercise',
@@ -386,7 +394,7 @@ VALUES (
   'effective',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   'IT-Sicherheit',
-  '96e232bc-a444-47dc-9ddf-a1efe6bee924', -- A.8.24
+  (SELECT id FROM control_catalog_entry WHERE code = 'A.8.24' AND is_active = true ORDER BY catalog_id LIMIT 1), -- A.8.24
   20000.00, 8000.00, 'EUR',
   'd0000000-0000-0000-0000-000000000002', -- ISMS Budget
   'HSM-Anschaffung und Lizenzkosten Key-Management-System',
@@ -409,7 +417,7 @@ VALUES (
   'effective',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   'Informationssicherheit',
-  '6e73f2a4-713a-4a5d-acec-4409fedc4841', -- A.6.3
+  (SELECT id FROM control_catalog_entry WHERE code = 'A.6.3' AND is_active = true ORDER BY catalog_id LIMIT 1), -- A.6.3
   NULL, 15000.00, 'EUR',
   'd0000000-0000-0000-0000-000000000002', -- ISMS Budget
   'E-Learning-Plattform-Lizenz und Phishing-Simulation-Tool',
@@ -432,7 +440,7 @@ VALUES (
   'implemented',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   'Beschaffung / IT-Sicherheit',
-  '4255242f-8523-4a16-a23b-46dbcf228fe0', -- A.5.19
+  (SELECT id FROM control_catalog_entry WHERE code = 'A.5.19' AND is_active = true ORDER BY catalog_id LIMIT 1), -- A.5.19
   NULL, 12000.00, 'EUR',
   'd0000000-0000-0000-0000-000000000004', -- ERM Budget
   'Externe Audits und Bewertungsplattform-Lizenz',
@@ -522,5 +530,44 @@ VALUES (
   '2026-12-31',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT (id) DO NOTHING;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Repair of dangling catalogue links (see the note above RSK-001)
+-- ─────────────────────────────────────────────────────────────────────────────
+
+UPDATE risk r
+SET catalog_entry_id = (
+  SELECT ce.id FROM catalog_entry ce JOIN catalog c ON c.id = ce.catalog_id
+  WHERE c.source = 'cambridge_taxonomy_v2' AND ce.code = m.code LIMIT 1)
+FROM (VALUES
+  ('d0000000-0000-0000-0000-000000000101'::uuid, 'TC.CA.01'),
+  ('d0000000-0000-0000-0000-000000000102'::uuid, 'TC.CA.04'),
+  ('d0000000-0000-0000-0000-000000000103'::uuid, 'SH.LG.03'),
+  ('d0000000-0000-0000-0000-000000000104'::uuid, 'SH.SR.03'),
+  ('d0000000-0000-0000-0000-000000000105'::uuid, 'TC.TF.01')
+) AS m(id, code)
+WHERE r.id = m.id
+  AND r.org_id = 'ccc4cc1c-4b09-499c-8420-ebd8da655cd7'
+  AND r.catalog_entry_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM catalog_entry ce WHERE ce.id = r.catalog_entry_id);
+
+UPDATE control k
+SET catalog_entry_id = (
+  SELECT id FROM control_catalog_entry
+  WHERE code = m.code AND is_active = true ORDER BY catalog_id LIMIT 1)
+FROM (VALUES
+  ('d0000000-0000-0000-0000-000000000201'::uuid, 'A.5.1'),
+  ('d0000000-0000-0000-0000-000000000202'::uuid, 'A.5.15'),
+  ('d0000000-0000-0000-0000-000000000203'::uuid, 'A.8.13'),
+  ('d0000000-0000-0000-0000-000000000204'::uuid, 'A.8.8'),
+  ('d0000000-0000-0000-0000-000000000205'::uuid, 'A.5.24'),
+  ('d0000000-0000-0000-0000-000000000206'::uuid, 'A.8.24'),
+  ('d0000000-0000-0000-0000-000000000207'::uuid, 'A.6.3'),
+  ('d0000000-0000-0000-0000-000000000208'::uuid, 'A.5.19')
+) AS m(id, code)
+WHERE k.id = m.id
+  AND k.org_id = 'ccc4cc1c-4b09-499c-8420-ebd8da655cd7'
+  AND k.catalog_entry_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM control_catalog_entry e WHERE e.id = k.catalog_entry_id);
 
 COMMIT;

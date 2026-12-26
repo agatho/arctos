@@ -113,6 +113,10 @@ export const changeListingStatusSchema = z.object({
   reason: z.string().max(2000).optional(),
 });
 
+export const changeVersionStatusSchema = z.object({
+  status: z.enum(marketplaceVersionStatusValues),
+});
+
 // ──────────────────────────────────────────────────────────────
 // Version CRUD
 // ──────────────────────────────────────────────────────────────

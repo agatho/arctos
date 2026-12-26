@@ -158,8 +158,12 @@ function reviewDateClass(dateStr?: string): string {
   const now = new Date();
   const diffMs = d.getTime() - now.getTime();
   const diffDays = diffMs / (1000 * 60 * 60 * 24);
-  if (diffDays < 0) return "text-red-600 font-semibold";
-  if (diffDays <= 7) return "text-orange-600 font-medium";
+  // red-700 and orange-800, not the 600 shades: on the striped table rows
+  // orange-600 reaches a contrast of 3.45 and red-600 just 4.6, where WCAG AA
+  // asks for 4.5. Nobody noticed until a demo risk came within seven days of
+  // its review date and the accessibility smoke test met the orange.
+  if (diffDays < 0) return "text-red-700 font-semibold";
+  if (diffDays <= 7) return "text-orange-800 font-medium";
   if (diffDays <= 30) return "text-yellow-700";
   return "text-gray-600";
 }

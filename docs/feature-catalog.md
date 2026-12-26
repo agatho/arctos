@@ -93,13 +93,14 @@ _Übersicht aller Module + Status. Stand: 2026-04-18 nach ADR-014 Phase 1+2._
 > Tor-Eingabe führt: eine neue Verweigerung im Code ohne Zeile hier lässt das
 > Tor fallen — genau wie vorgesehen.
 
-<!-- OP-104:refusal-paths=7 -->
+<!-- OP-104:refusal-paths=8 -->
 
 | Pfad                                                                  | Antwort              | Was es nicht gibt                                                                                                                                             |
 | --------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/web/src/app/api/v1/cloud-connectors/executions/route.ts`        | HTTP 501             | Kein Provider-Client; eine Cloud-Test-Suite kann nicht ausgeführt werden                                                                                      |
 | `apps/web/src/app/api/v1/connectors/[id]/test-run/route.ts`           | HTTP 501             | Kein Connector-Testlauf; früher ein `pass` je Testdefinition                                                                                                  |
 | `apps/web/src/app/api/v1/identity-connectors/sync/route.ts`           | HTTP 501             | Kein Identity-Sync; früher vier Konstanten (`complianceRate: "95.00"`)                                                                                        |
+| `apps/web/src/app/api/v1/devops-connectors/scan/route.ts`             | HTTP 501             | Kein DevOps-Scan; früher ein `pass` mit `complianceRate: "100.00"` je Kategorie und Repository                                                                |
 | `apps/web/src/app/api/v1/erm/predictions/train/route.ts`              | HTTP 501             | Kein Training des Eskalationsmodells; früher eine Modellzeile mit erfundenen Kennzahlen (`r2: 0.73`, `sampleSize: 0`) (OP-409)                                |
 | `apps/web/src/app/api/v1/admin/performance/cache-invalidate/route.ts` | HTTP 501             | Kein Dashboard-Cache in diesem Build; früher „Cache invalidation completed“ mit `keysRemoved: 0` (OP-414)                                                     |
 | `apps/worker/src/crons/connector-schedule-runner.ts`                  | Zeitplan → `failure` | Kein Testlauf; `next_run_at` wird korrekt fortgeschrieben                                                                                                     |

@@ -12,8 +12,12 @@
 // `impact`; the year's loss is their sum (frequency x severity, as in FAIR).
 // Distributions: triangular (min, most likely, max), uniform (min, max),
 // normal (mean = default, sigma = (max - min) / 6, truncated to [min, max];
-// the parameter default of simulation_parameter), fixed (the default). The generator is seeded, so the same run gives the
-// same figures.
+// the parameter default of simulation_parameter), pert (beta-PERT over min,
+// most likely, max with shape 4), lognormal (median = default, sigma =
+// ln(max / min) / 6 in log space, truncated to [min, max], needs min > 0),
+// fixed (the default). These are the values the parameter API accepts
+// (createSimulationParameterSchema). The generator is seeded, so the same
+// run gives the same figures.
 
 interface Parameter {
   parameterKey: string;
@@ -25,7 +29,7 @@ interface Parameter {
 }
 
 interface Dist {
-  kind: "triangular" | "uniform" | "normal" | "fixed";
+  kind: "triangular" | "uniform" | "normal" | "pert" | "lognormal" | "fixed";
   min: number;
   mode: number;
   max: number;
@@ -48,17 +52,26 @@ function toDist(p: Parameter): Dist | string {
     }
     return { kind, min: mode, mode, max: mode, unit };
   }
-  if (kind !== "triangular" && kind !== "uniform" && kind !== "normal") {
+  if (
+    kind !== "triangular" &&
+    kind !== "uniform" &&
+    kind !== "normal" &&
+    kind !== "pert" &&
+    kind !== "lognormal"
+  ) {
     return bad(
-      `distribution "${p.distribution}" is not supported (triangular, uniform, normal, fixed)`,
+      `distribution "${p.distribution}" is not supported (triangular, uniform, normal, pert, lognormal, fixed)`,
     );
   }
   if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < min) {
     return bad("needs 0 <= min <= max");
   }
-  if (kind === "triangular" || kind === "normal") {
+  if (kind !== "uniform") {
     if (!Number.isFinite(mode) || mode < min || mode > max) {
       return bad(`a ${kind} distribution needs min <= default <= max`);
+    }
+    if (kind === "lognormal" && min <= 0) {
+      return bad("a lognormal distribution needs min > 0");
     }
     return { kind, min, mode, max, unit };
   }
@@ -104,8 +117,41 @@ function seeded(seed: string): () => number {
   };
 }
 
+function standardNormal(rand: () => number): number {
+  return (
+    Math.sqrt(-2 * Math.log(Math.max(rand(), Number.EPSILON))) *
+    Math.cos(2 * Math.PI * rand())
+  );
+}
+
+/** Gamma(shape, 1) for shape >= 1 (Marsaglia and Tsang). */
+function gamma(shape: number, rand: () => number): number {
+  const d = shape - 1 / 3;
+  const c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    const z = standardNormal(rand);
+    const v = (1 + c * z) ** 3;
+    if (v <= 0) continue;
+    const u = Math.max(rand(), Number.EPSILON);
+    if (Math.log(u) < 0.5 * z * z + d - d * v + d * Math.log(v)) return d * v;
+  }
+}
+
 function draw(d: Dist, rand: () => number): number {
   if (d.kind === "fixed" || d.max === d.min) return d.mode;
+  if (d.kind === "pert") {
+    // Beta-PERT with shape 4: both beta parameters are at least 1.
+    const a = 1 + (4 * (d.mode - d.min)) / (d.max - d.min);
+    const b = 1 + (4 * (d.max - d.mode)) / (d.max - d.min);
+    const x = gamma(a, rand);
+    const y = gamma(b, rand);
+    return d.min + (x / (x + y)) * (d.max - d.min);
+  }
+  if (d.kind === "lognormal") {
+    const sigma = Math.log(d.max / d.min) / 6;
+    const v = Math.exp(Math.log(d.mode) + sigma * standardNormal(rand));
+    return Math.min(d.max, Math.max(d.min, v));
+  }
   const u = rand();
   if (d.kind === "uniform") return d.min + u * (d.max - d.min);
   if (d.kind === "normal") {

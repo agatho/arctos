@@ -383,6 +383,24 @@ const DEMO_SEEDS = [
   // worker from the FAIR parameters of seed 65). Needs seeds 00, 65, the
   // catalogue seeds and seed_demo_data.
   "seed_demo_67_regulatory_change.sql",
+  // [OP-317] Evidence connectors with their test results, health history and
+  // artifacts, DevOps / identity / cloud posture results, and a rule-based
+  // evidence review computed in SQL by the rules of the processor. The
+  // connector results are illustrative: this build has no provider client.
+  // Needs seed 00, seed_demo_data and seed 11 (controls).
+  "seed_demo_68_connector_evidence.sql",
+  // [OP-317] Marketplace (publishers, listings, versions, installations,
+  // reviews), community contributions and four invented plugins in the
+  // global extension catalogue. Needs seed 00.
+  "seed_demo_69_marketplace.sql",
+  // [OP-317] Audit analytics imports, audit evidence, shares with an external
+  // auditor (a no-login persona created here) and risk anomalies. Needs
+  // seed 00, seed_demo_data and seed 68 (evidence).
+  "seed_demo_70_audit_analytics.sql",
+  // [OP-317] One process with pools and lanes, RACI overrides, process
+  // simulation parameters and two incident playbooks with their activations.
+  // Needs seed 00, seed_demo_data and seed 64 (incident).
+  "seed_demo_71_process_simulation_misc.sql",
 ];
 
 /**

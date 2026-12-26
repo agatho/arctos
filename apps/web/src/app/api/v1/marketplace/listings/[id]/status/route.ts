@@ -1,9 +1,4 @@
-import {
-  db,
-  marketplaceListing,
-  marketplaceSecurityScan,
-  marketplaceVersion,
-} from "@grc/db";
+import { db, marketplaceListing, marketplaceVersion } from "@grc/db";
 import { eq, and, desc } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { changeListingStatusSchema } from "@grc/shared";
@@ -11,6 +6,7 @@ import { changeListingStatusSchema } from "@grc/shared";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { versionScanBlocker } from "@/lib/marketplace-scan-gate";
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
   draft: ["pending_review"],
@@ -91,23 +87,5 @@ async function publicationBlocker(
     .orderBy(desc(marketplaceVersion.createdAt))
     .limit(1);
   if (!latest) return "The listing has no version to publish";
-  const [scan] = await db
-    .select({ status: marketplaceSecurityScan.scanStatus })
-    .from(marketplaceSecurityScan)
-    .where(
-      and(
-        eq(marketplaceSecurityScan.versionId, latest.id),
-        eq(marketplaceSecurityScan.orgId, orgId),
-      ),
-    )
-    .orderBy(desc(marketplaceSecurityScan.createdAt))
-    .limit(1);
-  if (!scan) {
-    return `Version ${latest.version} has no security scan; request one first`;
-  }
-  if (scan.status === "passed" || scan.status === "warning") return null;
-  if (scan.status === "failed") {
-    return `The security scan of version ${latest.version} failed`;
-  }
-  return `The security scan of version ${latest.version} has not finished`;
+  return versionScanBlocker(orgId, latest);
 }

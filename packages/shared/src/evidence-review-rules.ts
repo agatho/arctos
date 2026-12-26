@@ -32,6 +32,81 @@ export function reviewPeriodDays(frequency: string | null | undefined): number {
   return PERIOD_DAYS[frequency ?? ""] ?? 366;
 }
 
+/** A gap the rules produce: a control without evidence, or with only outdated evidence. */
+type RuleGap =
+  | { type: "missing_evidence"; controlTitle: string; periodDays: number }
+  | {
+      type: "outdated";
+      controlTitle: string;
+      periodDays: number;
+      evidenceCount: number;
+    };
+
+/**
+ * The texts stored with a rule gap. They are English, like every text in the
+ * code; a page that shows them to a reader recognises them with
+ * `parseEvidenceGapTexts` and takes the reader's language from the catalogue.
+ */
+export function evidenceGapTexts(gap: RuleGap): {
+  title: string;
+  description: string;
+  suggestedRemediation: string;
+} {
+  if (gap.type === "missing_evidence") {
+    return {
+      title: `No evidence for "${gap.controlTitle}"`,
+      description: `The control has no evidence attached; its review period is ${gap.periodDays} days.`,
+      suggestedRemediation:
+        "Attach evidence of the latest execution of the control.",
+    };
+  }
+  return {
+    title: `Outdated evidence for "${gap.controlTitle}"`,
+    description: `All ${gap.evidenceCount} evidence item(s) are older than twice the review period (${gap.periodDays} days).`,
+    suggestedRemediation:
+      "Collect evidence of a current execution of the control.",
+  };
+}
+
+/**
+ * The reverse of `evidenceGapTexts`: the gap behind a stored title and
+ * description, or null when the texts were not written by the rules (a gap
+ * entered by hand, demo data).
+ */
+export function parseEvidenceGapTexts(
+  title: string,
+  description: string,
+): RuleGap | null {
+  const missing = /^No evidence for "([\s\S]*)"$/.exec(title);
+  if (missing) {
+    const d =
+      /^The control has no evidence attached; its review period is (\d+) days\.$/.exec(
+        description,
+      );
+    if (!d) return null;
+    return {
+      type: "missing_evidence",
+      controlTitle: missing[1]!,
+      periodDays: Number(d[1]),
+    };
+  }
+  const outdated = /^Outdated evidence for "([\s\S]*)"$/.exec(title);
+  if (outdated) {
+    const d =
+      /^All (\d+) evidence item\(s\) are older than twice the review period \((\d+) days\)\.$/.exec(
+        description,
+      );
+    if (!d) return null;
+    return {
+      type: "outdated",
+      controlTitle: outdated[1]!,
+      evidenceCount: Number(d[1]),
+      periodDays: Number(d[2]),
+    };
+  }
+  return null;
+}
+
 interface EvidenceForReview {
   fileName: string | null;
   fileSize: number | null;

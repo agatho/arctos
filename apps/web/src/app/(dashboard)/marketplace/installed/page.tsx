@@ -14,7 +14,9 @@ import { useEnumLabel } from "@/lib/enum-label";
 interface Installation {
   id: string;
   listingId: string;
+  listingName: string | null;
   versionId: string;
+  version: string | null;
   status: string;
   autoUpdate: boolean;
   installedAt: string;
@@ -100,8 +102,13 @@ function InstalledList() {
             >
               <div>
                 <span className="text-sm font-medium text-gray-900">
-                  {item.listingId}
+                  {item.listingName ?? item.listingId}
                 </span>
+                {item.version && (
+                  <span className="ml-2 text-xs text-gray-500">
+                    {item.version}
+                  </span>
+                )}
                 <div className="flex items-center gap-2 mt-1">
                   <Badge variant="outline" className="text-[10px]">
                     {label("status", item.status)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
@@ -105,16 +106,40 @@ function ListingDetail() {
   const versions = data?.versions ?? [];
   const reviews = data?.reviews ?? [];
 
+  // The list is newest first, so this is the newest approved version.
+  const published = listing?.status === "published";
+  const installable = published
+    ? versions.find((v) => v.status === "approved")
+    : undefined;
+  const [installing, setInstalling] = useState(false);
+  const [installError, setInstallError] = useState<string | null>(null);
+
   const handleInstall = async () => {
-    const latestVersion = versions.find((v) => v.status === "approved");
-    if (!latestVersion) return;
-    const res = await fetch("/api/v1/marketplace/installations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ listingId: id, versionId: latestVersion.id }),
-    });
-    if (res.ok) {
-      router.push("/marketplace/installed");
+    if (!installable) return;
+    setInstalling(true);
+    setInstallError(null);
+    try {
+      const res = await fetch("/api/v1/marketplace/installations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId: id, versionId: installable.id }),
+      });
+      if (res.ok) {
+        router.push("/marketplace/installed");
+        return;
+      }
+      // The button used to do nothing visible when the request was refused.
+      setInstallError(
+        res.status === 409
+          ? t("alreadyInstalled")
+          : res.status === 403
+            ? t("installForbidden")
+            : t("installFailed"),
+      );
+    } catch {
+      setInstallError(t("installFailed"));
+    } finally {
+      setInstalling(false);
     }
   };
 
@@ -176,9 +201,26 @@ function ListingDetail() {
             </span>
           </div>
         </div>
-        <Button onClick={handleInstall} disabled={versions.length === 0}>
-          <Download size={14} className="mr-1" /> {t("install")}
-        </Button>
+        <div className="flex flex-col items-end gap-1">
+          <Button onClick={handleInstall} disabled={!installable || installing}>
+            {installing ? (
+              <Loader2 size={14} className="mr-1 animate-spin" />
+            ) : (
+              <Download size={14} className="mr-1" />
+            )}
+            {t("install")}
+          </Button>
+          {!installable && (
+            <p className="text-xs text-gray-500">
+              {published ? t("noApprovedVersion") : t("notPublished")}
+            </p>
+          )}
+          {installError && (
+            <p role="alert" className="text-xs text-red-600">
+              {installError}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Description */}

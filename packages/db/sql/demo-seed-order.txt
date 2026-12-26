@@ -114,3 +114,7 @@ seed_demo_63_architecture_catalogues.sql
 seed_demo_64_incidents_nis2_esg.sql
 seed_demo_65_risk_quantification_simulation.sql
 seed_demo_67_regulatory_change.sql
+seed_demo_68_connector_evidence.sql
+seed_demo_69_marketplace.sql
+seed_demo_70_audit_analytics.sql
+seed_demo_71_process_simulation_misc.sql

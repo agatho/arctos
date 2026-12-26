@@ -10,11 +10,21 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { parseEvidenceGapTexts } from "@grc/shared";
 import type {
   EvidenceReviewJob,
   EvidenceReviewResult,
   EvidenceReviewGap,
 } from "@grc/shared";
+
+// Every classification but "compliant" used to be shown in the red of
+// "non-compliant", so a partial or an undecided result looked like a failure.
+const CLASSIFICATION_BADGE: Record<string, string> = {
+  compliant: "bg-green-100 text-green-800 border-green-200",
+  partially_compliant: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  non_compliant: "bg-red-100 text-red-800 border-red-200",
+  inconclusive: "bg-gray-100 text-gray-700 border-gray-200",
+};
 
 export default function EvidenceReviewDetailPage() {
   const t = useTranslations("evidenceReview");
@@ -101,8 +111,10 @@ export default function EvidenceReviewDetailPage() {
                   </p>
                 </div>
                 <Badge
-                  variant={
-                    r.classification === "compliant" ? "default" : "destructive"
+                  variant="outline"
+                  className={
+                    CLASSIFICATION_BADGE[r.classification] ??
+                    CLASSIFICATION_BADGE.inconclusive
                   }
                 >
                   {t(`classification.${r.classification}`)}
@@ -123,17 +135,35 @@ export default function EvidenceReviewDetailPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {gaps.map((g) => (
-                <div key={g.id} className="p-3 border rounded">
-                  <div className="flex items-center justify-between">
-                    <p className="font-medium text-sm">{g.title}</p>
-                    <Badge>{label("severity", g.severity)}</Badge>
+              {gaps.map((g) => {
+                // The review stores its gap texts in English. A gap the
+                // rules wrote is shown from the catalogue, in the reader's
+                // language; any other text is shown as it was entered.
+                const rule = parseEvidenceGapTexts(g.title, g.description);
+                return (
+                  <div key={g.id} className="p-3 border rounded">
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium text-sm">
+                        {rule
+                          ? t(`ruleGap.${rule.type}.title`, {
+                              control: rule.controlTitle,
+                            })
+                          : g.title}
+                      </p>
+                      <Badge>{label("severity", g.severity)}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {rule
+                        ? t(`ruleGap.${rule.type}.description`, {
+                            period: rule.periodDays,
+                            count:
+                              rule.type === "outdated" ? rule.evidenceCount : 0,
+                          })
+                        : g.description}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {g.description}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </CardContent>
         </Card>

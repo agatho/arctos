@@ -33,6 +33,16 @@
     "incomplete": "Unvollständig",
     "quality_issue": "Qualitätsproblem"
   },
+  "ruleGap": {
+    "missing_evidence": {
+      "title": "Kein Nachweis für „{control}“",
+      "description": "An der Kontrolle hängt kein Nachweis; ihr Prüfzeitraum beträgt {period} Tage."
+    },
+    "outdated": {
+      "title": "Veralteter Nachweis für „{control}“",
+      "description": "Alle {count} Nachweise sind älter als der doppelte Prüfzeitraum ({period} Tage)."
+    }
+  },
   "gapStatus": {
     "open": "Offen",
     "acknowledged": "Bestätigt",
