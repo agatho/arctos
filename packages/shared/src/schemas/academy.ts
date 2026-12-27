@@ -111,9 +111,11 @@ export const bulkEnrollSchema = z.object({
   dueDate: z.string().datetime().optional(),
 });
 
+// `progressPct` is accepted for older clients and ignored: the server derives
+// progress from the lessons and quizzes on record.
 export const updateEnrollmentProgressSchema = z.object({
   lessonId: z.string().guid(),
-  progressPct: z.number().int().min(0).max(100),
+  progressPct: z.number().int().min(0).max(100).optional(),
 });
 
 export const listEnrollmentsQuerySchema = z.object({

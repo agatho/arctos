@@ -8868,6 +8868,8 @@
       "sign_off_role_missing": "Ihnen fehlt die Rolle, die für diese Abzeichnung erforderlich ist.",
       "auditor_profile_missing": "Sie haben in dieser Organisation kein Prüferprofil.",
       "not_allocated_to_audit": "Sie sind diesem Audit nicht zugeordnet.",
+      "lesson_not_in_course": "Die Lektion gehört nicht zu diesem Kurs.",
+      "quiz_not_passed": "Das Quiz dieser Lektion ist noch nicht bestanden.",
       "not_external_auditor": "Die gewählte Person ist keine externe Prüferin bzw. kein externer Prüfer dieser Organisation.",
       "erm_sync_disabled": "Die Übernahme ins Risikomanagement ist für dieses Modul ausgeschaltet.",
       "template_section_required": "Die Vorlage braucht mindestens einen Abschnitt, bevor sie veröffentlicht werden kann.",

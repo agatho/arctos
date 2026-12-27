@@ -150,7 +150,9 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   }
 
   const row = await withAuditContext(ctx, async (tx) => {
-    // One active share per auditor and record: a new one replaces it.
+    // One active share per auditor and record: a new one replaces it. A
+    // share that has already expired is left alone -- marking it revoked
+    // would rewrite how it ended.
     await tx
       .update(externalAuditorShare)
       .set({ isActive: false, revokedAt: new Date() })
@@ -161,6 +163,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
           eq(externalAuditorShare.entityType, entityType),
           eq(externalAuditorShare.entityId, entityId),
           isNull(externalAuditorShare.revokedAt),
+          gt(externalAuditorShare.expiresAt, new Date()),
         ),
       );
     const [created] = await tx

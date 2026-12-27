@@ -50,6 +50,21 @@
     "title": "Lektionen",
     "empty": "Keine Lektionen verfügbar"
   },
+  "player": {
+    "myProgress": "Mein Fortschritt",
+    "notEnrolled": "Sie sind für diesen Kurs nicht angemeldet. Die Lektionen können Sie ansehen; Fortschritt und Zertifikat gibt es erst mit einer Anmeldung.",
+    "exempted": "Sie sind von diesem Kurs befreit.",
+    "completed": "Kurs abgeschlossen – Ihr Zertifikat ist ausgestellt.",
+    "toCertificates": "Zu den Zertifikaten",
+    "markDone": "Als bearbeitet markieren",
+    "lessonDone": "Lektion bearbeitet",
+    "submitQuiz": "Antworten abgeben",
+    "quizPassed": "Bestanden mit {score} %.",
+    "quizPassedEarlier": "Quiz bestanden.",
+    "quizFailed": "Nicht bestanden: {score} % erreicht, {required} % sind nötig.",
+    "retry": "Erneut versuchen",
+    "failed": "Der Fortschritt konnte nicht gespeichert werden"
+  },
   "courseTypes": {
     "gdpr": "DSGVO-Awareness",
     "info_security": "Informationssicherheit",

@@ -3,8 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, ArrowLeft, BookOpen, Clock, CheckCircle } from "lucide-react";
+import { Loader2, ArrowLeft, Clock, CheckCircle } from "lucide-react";
 
+import {
+  CoursePlayer,
+  type PlayerLesson,
+} from "@/components/academy/course-player";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Badge } from "@/components/ui/badge";
 import { enumLabel } from "@/lib/enum-label";
@@ -20,14 +24,6 @@ interface CourseDetail {
   isActive: boolean;
   language: string;
   version: number;
-}
-
-interface Lesson {
-  id: string;
-  title: string;
-  lessonType: string;
-  durationMinutes: number;
-  sortOrder: number;
 }
 
 export default function CourseDetailPage() {
@@ -49,7 +45,7 @@ function CourseDetail() {
   // leaves the respective part empty as before.
   const { data, isPending: loading } = useQuery<{
     course: CourseDetail | null;
-    lessons: Lesson[];
+    lessons: PlayerLesson[];
   }>({
     queryKey: ["academy", "courses", id],
     queryFn: async () => {
@@ -61,7 +57,9 @@ function CourseDetail() {
         course: cRes.ok
           ? ((await cRes.json()).data as CourseDetail | null)
           : null,
-        lessons: lRes.ok ? (((await lRes.json()).data ?? []) as Lesson[]) : [],
+        lessons: lRes.ok
+          ? (((await lRes.json()).data ?? []) as PlayerLesson[])
+          : [],
       };
     },
   });
@@ -115,35 +113,11 @@ function CourseDetail() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="text-base font-semibold mb-4">
-          {t("lessons.title")} ({lessons.length})
-        </h2>
-        {lessons.length === 0 ? (
-          <p className="text-sm text-gray-400">{t("lessons.empty")}</p>
-        ) : (
-          <div className="space-y-2">
-            {lessons.map((lesson, i) => (
-              <div
-                key={lesson.id}
-                className="flex items-center justify-between rounded border border-gray-100 p-3"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-gray-400 w-6">{i + 1}.</span>
-                  <BookOpen size={14} className="text-gray-400" />
-                  <span className="text-sm font-medium">{lesson.title}</span>
-                  <Badge variant="outline" className="text-[10px]">
-                    {enumLabel(t, "lessonTypes", lesson.lessonType)}
-                  </Badge>
-                </div>
-                <span className="text-xs text-gray-400">
-                  {lesson.durationMinutes} min
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <CoursePlayer
+        courseId={course.id}
+        passingScorePct={course.passingScorePct}
+        lessons={lessons}
+      />
     </div>
   );
 }

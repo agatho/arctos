@@ -18,6 +18,10 @@ const withAuditContextMock = vi.fn();
 let existingEnrollment: Record<string, unknown> | undefined;
 let updateCapture: Record<string, unknown> | undefined;
 let insertCapture: Record<string, unknown> | undefined;
+// Results of the reads after the enrolment, in order: the lesson, then the
+// passed quiz attempt where the route asks for one.
+let laterSelects: unknown[][] = [];
+let selectCount = 0;
 
 // [ARCTOS-FULL-2026-08-31 / Remaining work] The mock lists the exports of
 // `@grc/db` one by one. The route additionally uses the pure boundary
@@ -36,9 +40,13 @@ vi.mock("@grc/db", async () => ({
           from() {
             return {
               where() {
-                return Promise.resolve(
-                  existingEnrollment ? [existingEnrollment] : [],
-                );
+                selectCount++;
+                if (selectCount === 1) {
+                  return Promise.resolve(
+                    existingEnrollment ? [existingEnrollment] : [],
+                  );
+                }
+                return Promise.resolve(laterSelects.shift() ?? []);
               },
             };
           },
@@ -51,6 +59,28 @@ vi.mock("@grc/db", async () => ({
     orgId: "orgId",
     courseId: "courseId",
     userId: "userId",
+  },
+  academyLesson: { id: "id", orgId: "orgId" },
+  academyQuizAttempt: {
+    id: "id",
+    orgId: "orgId",
+    enrollmentId: "enrollmentId",
+    lessonId: "lessonId",
+    passed: "passed",
+  },
+}));
+
+// The recomputation itself (progress, completion, certificate) is covered by
+// academy-completion.test.ts; here it only records what the route hands it.
+vi.mock("@/lib/academy-enrollment", () => ({
+  refreshEnrollment: async (
+    _tx: unknown,
+    enrollmentId: string,
+    orgId: string,
+    lessonId: string,
+  ) => {
+    updateCapture = { enrollmentId, orgId, lessonId };
+    return { id: enrollmentId };
   },
 }));
 
@@ -98,6 +128,8 @@ describe("Academy enrollment + progress flow (Wave-19-N6)", () => {
     existingEnrollment = undefined;
     updateCapture = undefined;
     insertCapture = undefined;
+    laterSelects = [];
+    selectCount = 0;
     withAuthMock.mockReset();
     withAuditContextMock.mockReset();
     withAuthMock.mockResolvedValue(authedCtx());
@@ -161,76 +193,89 @@ describe("Academy enrollment + progress flow (Wave-19-N6)", () => {
     expect(insertCapture!.courseId).toBe(COURSE_ID);
   });
 
-  it("PATCH /progress {progressPct: 50} sets status to 'in_progress' (not completed)", async () => {
+  const lesson = (over: Record<string, unknown> = {}) => ({
+    id: LESSON_ID,
+    orgId: VALID_UUID,
+    courseId: COURSE_ID,
+    isActive: true,
+    quizQuestionsJson: [],
+    ...over,
+  });
+
+  async function patchProgress(body: Record<string, unknown>) {
+    const { PATCH } =
+      await import("../../app/api/v1/academy/enrollments/[id]/progress/route");
+    return PATCH(
+      new Request(
+        `http://localhost/api/v1/academy/enrollments/${ENROLL_ID}/progress`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      ),
+      { params: Promise.resolve({ id: ENROLL_ID }) },
+    );
+  }
+
+  it("PATCH /progress marks the lesson as worked through", async () => {
     existingEnrollment = {
       id: ENROLL_ID,
       orgId: VALID_UUID,
+      userId: VALID_UUID,
+      courseId: COURSE_ID,
+      completedLessons: ["existing-lesson-1"],
+      startedAt: null,
+    };
+    laterSelects = [[lesson()]];
+
+    const res = await patchProgress({ lessonId: LESSON_ID });
+
+    expect(res.status).toBe(200);
+    expect(updateCapture).toEqual({
+      enrollmentId: ENROLL_ID,
+      orgId: VALID_UUID,
+      lessonId: LESSON_ID,
+    });
+  });
+
+  it("PATCH /progress refuses a lesson of another course and writes nothing", async () => {
+    existingEnrollment = {
+      id: ENROLL_ID,
+      orgId: VALID_UUID,
+      userId: VALID_UUID,
+      courseId: COURSE_ID,
       completedLessons: [],
       startedAt: null,
     };
+    laterSelects = [[lesson({ courseId: VALID_UUID })]];
 
-    const { PATCH } =
-      await import("../../app/api/v1/academy/enrollments/[id]/progress/route");
-    const res = await PATCH(
-      new Request(
-        `http://localhost/api/v1/academy/enrollments/${ENROLL_ID}/progress`,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            lessonId: LESSON_ID,
-            progressPct: 50,
-          }),
-        },
-      ),
-      { params: Promise.resolve({ id: ENROLL_ID }) },
-    );
+    const res = await patchProgress({ lessonId: LESSON_ID, progressPct: 100 });
 
-    expect(res.status).toBe(200);
-    expect(updateCapture).toBeDefined();
-    expect(updateCapture!.status).toBe("in_progress");
-    expect(updateCapture!.progressPct).toBe(50);
-    expect(updateCapture!.completedAt).toBeUndefined();
-    expect(updateCapture!.startedAt).toBeInstanceOf(Date);
-    // Lesson appended to completed-list.
-    const cl = updateCapture!.completedLessons as string[];
-    expect(cl).toContain(LESSON_ID);
+    expect(res.status).toBe(422);
+    expect(updateCapture).toBeUndefined();
   });
 
-  it("PATCH /progress {progressPct: 100} sets status to 'completed' AND completedAt", async () => {
+  it("PATCH /progress refuses a quiz lesson whose quiz is not passed", async () => {
     existingEnrollment = {
       id: ENROLL_ID,
       orgId: VALID_UUID,
-      completedLessons: ["existing-lesson-1"],
-      startedAt: new Date("2026-05-01"),
+      userId: VALID_UUID,
+      courseId: COURSE_ID,
+      completedLessons: [],
+      startedAt: null,
     };
+    // The lesson has a question; the read for a passed attempt finds none.
+    laterSelects = [
+      [lesson({ quizQuestionsJson: [{ question: "?", correctIndex: 0 }] })],
+      [],
+    ];
 
-    const { PATCH } =
-      await import("../../app/api/v1/academy/enrollments/[id]/progress/route");
-    const res = await PATCH(
-      new Request(
-        `http://localhost/api/v1/academy/enrollments/${ENROLL_ID}/progress`,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            lessonId: LESSON_ID,
-            progressPct: 100,
-          }),
-        },
-      ),
-      { params: Promise.resolve({ id: ENROLL_ID }) },
-    );
+    const res = await patchProgress({ lessonId: LESSON_ID, progressPct: 100 });
 
-    expect(res.status).toBe(200);
-    expect(updateCapture!.status).toBe("completed");
-    expect(updateCapture!.progressPct).toBe(100);
-    expect(updateCapture!.completedAt).toBeInstanceOf(Date);
-    // Existing completed lessons + the new one.
-    const cl = updateCapture!.completedLessons as string[];
-    expect(cl).toEqual(
-      expect.arrayContaining(["existing-lesson-1", LESSON_ID]),
-    );
+    expect(res.status).toBe(422);
+    expect((await res.json()).detailCode).toBe("quiz_not_passed");
+    expect(updateCapture).toBeUndefined();
   });
 
   it("PATCH /progress 404 when enrollment doesn't exist (or wrong tenant)", async () => {
@@ -261,6 +306,7 @@ describe("Academy enrollment + progress flow (Wave-19-N6)", () => {
     existingEnrollment = {
       id: ENROLL_ID,
       orgId: VALID_UUID,
+      userId: VALID_UUID,
       completedLessons: [],
       startedAt: null,
     };
@@ -292,6 +338,33 @@ describe("Academy enrollment + progress flow (Wave-19-N6)", () => {
       return;
     }
     expect(res.status).not.toBe(200);
+    expect(updateCapture).toBeUndefined();
+  });
+
+  it("PATCH /progress on a colleague's enrolment is refused and writes nothing", async () => {
+    existingEnrollment = {
+      id: ENROLL_ID,
+      orgId: VALID_UUID,
+      userId: "55555555-5555-5555-5555-555555555555",
+      completedLessons: [],
+      startedAt: null,
+    };
+
+    const { PATCH } =
+      await import("../../app/api/v1/academy/enrollments/[id]/progress/route");
+    const res = await PATCH(
+      new Request(
+        `http://localhost/api/v1/academy/enrollments/${ENROLL_ID}/progress`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ lessonId: LESSON_ID, progressPct: 100 }),
+        },
+      ),
+      { params: Promise.resolve({ id: ENROLL_ID }) },
+    );
+
+    expect(res.status).toBe(403);
     expect(updateCapture).toBeUndefined();
   });
 });

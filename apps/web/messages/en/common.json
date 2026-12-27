@@ -8868,6 +8868,8 @@
       "sign_off_role_missing": "You do not hold the role this sign-off requires.",
       "auditor_profile_missing": "You have no auditor profile in this organisation.",
       "not_allocated_to_audit": "You are not allocated to this audit.",
+      "lesson_not_in_course": "The lesson is not part of this course.",
+      "quiz_not_passed": "The quiz of this lesson has not been passed yet.",
       "not_external_auditor": "The selected person is not an external auditor of this organisation.",
       "erm_sync_disabled": "Transfer to risk management is switched off for this module.",
       "template_section_required": "The template needs at least one section before it can be published.",

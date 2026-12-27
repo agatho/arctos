@@ -47,6 +47,9 @@ export const GET = withErrorHandler(async function GET(
   if (!existing)
     return Response.json({ error: "Audit not found" }, { status: 404 });
 
+  // evidence_count is per row: the files attached to this checklist item. It
+  // used to be the audit-wide number of audit_evidence rows, repeated on every
+  // control -- and that table has no writer in the product.
   // [OP-462] audit_checklist_item links via checklist_id and carries its text
   // in question; item_title keeps the response field name.
   const rows = await withReadContext(ctx, async (tx) => {
@@ -59,8 +62,7 @@ export const GET = withErrorHandler(async function GET(
         c.id AS control_id,
         c.title AS control_title,
         c.status AS control_status,
-        (SELECT COUNT(*) FROM audit_evidence ev
-           WHERE ev.audit_id = ${id} AND ev.evidence_id IS NOT NULL)::int AS evidence_count,
+        COALESCE(cardinality(ci.evidence_ids), 0)::int AS evidence_count,
         (SELECT COUNT(*) FROM finding f
            WHERE f.org_id = ${ctx.orgId} AND f.audit_id = ${id}
              AND f.control_id = c.id

@@ -339,7 +339,6 @@ const NO_PAGE_TABLES = new Map([
     "role_dashboard_widget_preference",
     "/role-dashboards/preferences has no caller",
   ],
-  ["academy_quiz_attempt", "/academy/quiz-attempts has no caller"],
   [
     "asset_type_risk_recommendation",
     "/isms/assets/:id/recommended-risks has no caller",

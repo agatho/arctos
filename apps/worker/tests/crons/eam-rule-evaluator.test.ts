@@ -28,4 +28,30 @@ describe("processEamRuleEvaluator", () => {
     }
     expect(threw).toBe(false);
   });
+
+  it("resolves every open violation of a rule nothing violates any more", async () => {
+    const m = resetMockDb();
+    m.select.mockReturnValueOnce(
+      chainable([
+        { id: "rule-1", orgId: "org-1", name: "EOL", ruleType: "lifecycle" },
+      ]),
+    );
+    m.execute
+      .mockResolvedValueOnce([]) // no violating element
+      .mockResolvedValueOnce([{ id: "v-1" }, { id: "v-2" }]); // resolved
+    const { processEamRuleEvaluator } =
+      await import("../../src/crons/eam-rule-evaluator");
+    const r = await processEamRuleEvaluator();
+    expect(r).toEqual({
+      rulesEvaluated: 1,
+      newViolations: 0,
+      resolvedViolations: 2,
+    });
+
+    // The statement must not compare against NULL: `NOT IN (NULL)` matches
+    // no row, which left such violations open for good.
+    const statement = JSON.stringify(m.execute.mock.calls[1]![0]);
+    expect(statement).toContain("status = 'open'");
+    expect(statement).not.toContain("NOT IN");
+  });
 });

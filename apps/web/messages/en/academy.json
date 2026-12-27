@@ -50,6 +50,21 @@
     "title": "Lessons",
     "empty": "No lessons available"
   },
+  "player": {
+    "myProgress": "My progress",
+    "notEnrolled": "You are not enrolled in this course. You can read the lessons; progress and a certificate require an enrolment.",
+    "exempted": "You are exempted from this course.",
+    "completed": "Course completed – your certificate has been issued.",
+    "toCertificates": "Go to certificates",
+    "markDone": "Mark as worked through",
+    "lessonDone": "Lesson worked through",
+    "submitQuiz": "Submit answers",
+    "quizPassed": "Passed with {score}%.",
+    "quizPassedEarlier": "Quiz passed.",
+    "quizFailed": "Not passed: you scored {score}%, {required}% is required.",
+    "retry": "Try again",
+    "failed": "The progress could not be saved"
+  },
   "courseTypes": {
     "gdpr": "GDPR Awareness",
     "info_security": "Information Security",

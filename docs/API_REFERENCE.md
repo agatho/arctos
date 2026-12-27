@@ -14,7 +14,7 @@
 
 # ARCTOS API Reference
 
-**Generated:** 2026-12-26 · **Source:** `apps/web/src/app/api/**/route.ts`
+**Generated:** 2026-12-27 · **Source:** `apps/web/src/app/api/**/route.ts`
 
 Base URL: `/api/v1`. Authentication is session-based (Auth.js); roles are
 checked per organisation context.

@@ -2,8 +2,8 @@
 // Was one `it("returns expected result shape")` asserting
 // `expect(r).toBeDefined()`. The job derives a "this control keeps failing"
 // pattern from execution history. What must hold: the 50 % fail-rate gate, the
-// confidence cap, the sample size carried into the row, and the conflict
-// handling that stops the daily run from stacking duplicates.
+// confidence cap, the sample size carried into the row, and that the daily
+// run updates the one row of a control instead of stacking duplicates.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { chainable, makeMockDb, type MockDb } from "../helpers/mock-db";
@@ -19,7 +19,12 @@ vi.mock("@grc/db", () => ({
     controlId: "x",
     result: "x",
   },
-  controlTestLearning: { orgId: "x", controlId: "x", patternType: "x" },
+  controlTestLearning: {
+    id: "x",
+    orgId: "x",
+    controlId: "x",
+    patternType: "x",
+  },
 }));
 
 const stat = (total: number, fail: number, controlId = "ctl-1") => ({
@@ -50,14 +55,14 @@ describe("processControlTestLearning", () => {
   });
 
   it("records nothing when there is no execution history", async () => {
-    mockDb.select.mockReturnValue(chainable([]));
+    mockDb.select.mockReturnValueOnce(chainable([]));
     const r = (await run()) as { patternsUpdated: number };
     expect(r).toEqual({ patternsUpdated: 0 });
     expect(mockDb.insert).not.toHaveBeenCalled();
   });
 
   it("does not record a pattern at or below a 50 % fail rate", async () => {
-    mockDb.select.mockReturnValue(chainable([stat(10, 5)]));
+    mockDb.select.mockReturnValueOnce(chainable([stat(10, 5)]));
     const r = (await run()) as { patternsUpdated: number };
     // Exactly 50 % is not "keeps failing" — the threshold is strict.
     expect(r.patternsUpdated).toBe(0);
@@ -65,7 +70,7 @@ describe("processControlTestLearning", () => {
   });
 
   it("records a common-failure pattern above a 50 % fail rate", async () => {
-    mockDb.select.mockReturnValue(chainable([stat(10, 8)]));
+    mockDb.select.mockReturnValueOnce(chainable([stat(10, 8)]));
     const r = (await run()) as { patternsUpdated: number };
     expect(r.patternsUpdated).toBe(1);
 
@@ -84,26 +89,31 @@ describe("processControlTestLearning", () => {
   });
 
   it("caps the confidence at 99 so a 100 % fail rate is not stated as certainty", async () => {
-    mockDb.select.mockReturnValue(chainable([stat(4, 4)]));
+    mockDb.select.mockReturnValueOnce(chainable([stat(4, 4)]));
     await run();
     expect(payload().confidence).toBe("99");
   });
 
-  it("does not stack duplicates on a daily re-run", async () => {
-    mockDb.select.mockReturnValue(chainable([stat(10, 8)]));
-    await run();
-    const chain = (
-      mockDb.insert.mock.results[0]!.value as {
-        values: ReturnType<typeof vi.fn>;
+  it("brings the existing pattern up to date instead of adding a second row", async () => {
+    mockDb.select
+      .mockReturnValueOnce(chainable([stat(10, 8)]))
+      .mockReturnValueOnce(chainable([{ id: "learning-1" }]));
+    const r = (await run()) as { patternsUpdated: number };
+    expect(r.patternsUpdated).toBe(1);
+    expect(mockDb.insert).not.toHaveBeenCalled();
+
+    const set = (
+      mockDb.update.mock.results[0]!.value as {
+        set: ReturnType<typeof vi.fn>;
       }
-    ).values.mock.results[0]!.value as {
-      onConflictDoNothing: ReturnType<typeof vi.fn>;
-    };
-    expect(chain.onConflictDoNothing).toHaveBeenCalledTimes(1);
+    ).set.mock.calls[0]![0] as Record<string, unknown>;
+    expect(set.sampleSize).toBe(10);
+    expect(set.confidence).toBe("80");
+    expect(set.updatedAt).toBeInstanceOf(Date);
   });
 
   it("evaluates each control on its own numbers", async () => {
-    mockDb.select.mockReturnValue(
+    mockDb.select.mockReturnValueOnce(
       chainable([stat(10, 9, "ctl-a"), stat(10, 1, "ctl-b")]),
     );
     const r = (await run()) as { patternsUpdated: number };

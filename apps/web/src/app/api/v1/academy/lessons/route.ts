@@ -1,3 +1,4 @@
+import { withoutQuizSolutions } from "@/lib/academy-completion";
 import { db, academyLesson } from "@grc/db";
 import { eq, and, asc } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
@@ -26,7 +27,15 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     )
     .orderBy(asc(academyLesson.sortOrder));
 
-  return Response.json({ data: rows });
+  // The solutions of a quiz go to course administrators only; a learner
+  // gets the questions and options.
+  if ((ctx.roles ?? []).includes("admin")) return Response.json({ data: rows });
+  return Response.json({
+    data: rows.map((row) => ({
+      ...row,
+      quizQuestionsJson: withoutQuizSolutions(row.quizQuestionsJson),
+    })),
+  });
 });
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth("admin");

@@ -14,7 +14,7 @@ export const processEamRuleEvaluator = withCronInstrumentation(
     resolvedViolations: number;
   }> => {
     let newViolations = 0;
-    const resolvedViolations = 0;
+    let resolvedViolations = 0;
 
     // Get all active rules across all orgs
     const rules = await db
@@ -96,21 +96,25 @@ export const processEamRuleEvaluator = withCronInstrumentation(
         }
 
         // Resolve violations that no longer apply.
-        // [N-2] The return value is not needed — it is an UPDATE.
-        await db.execute(sql`
+        // With no violating element left, every open violation of the rule
+        // is resolved. `NOT IN (NULL)` is never true, so that case needs
+        // its own statement -- it used to resolve nothing.
+        const stillViolating =
+          violatingElementIds.length > 0
+            ? sql`AND element_id NOT IN (${sql.join(
+                violatingElementIds.map((id) => sql`${id}`),
+                sql`,`,
+              )})`
+            : sql``;
+        const resolved = await db.execute(sql`
         UPDATE architecture_rule_violation
         SET status = 'resolved', resolved_at = NOW()
         WHERE rule_id = ${rule.id}
           AND status = 'open'
-          AND element_id NOT IN (${
-            violatingElementIds.length > 0
-              ? sql.join(
-                  violatingElementIds.map((id) => sql`${id}`),
-                  sql`,`,
-                )
-              : sql`NULL`
-          })
+          ${stillViolating}
+        RETURNING id
       `);
+        resolvedViolations += (resolved as unknown as unknown[]).length;
 
         // Update last evaluated
         await db

@@ -23,7 +23,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   ];
   if (query.courseId)
     conditions.push(eq(academyEnrollment.courseId, query.courseId));
-  if (query.userId) conditions.push(eq(academyEnrollment.userId, query.userId));
+  // Training records are personal data: without the admin role a user
+  // sees only their own, whatever `userId` the request names.
+  const isAdmin = (ctx.roles ?? []).includes("admin");
+  const userId = isAdmin ? query.userId : ctx.userId;
+  if (userId) conditions.push(eq(academyEnrollment.userId, userId));
   if (query.status) conditions.push(eq(academyEnrollment.status, query.status));
 
   const offset = (query.page - 1) * query.limit;

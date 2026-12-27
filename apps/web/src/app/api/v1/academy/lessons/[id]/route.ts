@@ -1,3 +1,4 @@
+import { withoutQuizSolutions } from "@/lib/academy-completion";
 import { db, academyLesson } from "@grc/db";
 import { eq, and } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
@@ -19,7 +20,14 @@ export const GET = withErrorHandler(async function GET(
     .from(academyLesson)
     .where(and(eq(academyLesson.id, id), eq(academyLesson.orgId, ctx.orgId)));
   if (!row) return Response.json({ error: "Not found" }, { status: 404 });
-  return Response.json({ data: row });
+  // The solutions of a quiz go to course administrators only.
+  if ((ctx.roles ?? []).includes("admin")) return Response.json({ data: row });
+  return Response.json({
+    data: {
+      ...row,
+      quizQuestionsJson: withoutQuizSolutions(row.quizQuestionsJson),
+    },
+  });
 });
 export const PATCH = withErrorHandler(async function PATCH(
   req: Request,

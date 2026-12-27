@@ -22,8 +22,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const conditions: ReturnType<typeof eq>[] = [
     eq(academyCertificate.orgId, ctx.orgId),
   ];
-  if (query.userId)
-    conditions.push(eq(academyCertificate.userId, query.userId));
+  // Training records are personal data: without the admin role a user
+  // sees only their own, whatever `userId` the request names.
+  const isAdmin = (ctx.roles ?? []).includes("admin");
+  const userId = isAdmin ? query.userId : ctx.userId;
+  if (userId) conditions.push(eq(academyCertificate.userId, userId));
   if (query.courseId)
     conditions.push(eq(academyCertificate.courseId, query.courseId));
 

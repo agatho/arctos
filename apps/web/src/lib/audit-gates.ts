@@ -67,6 +67,9 @@ export async function evaluateAuditGates({
     ];
   }
 
+  // evidence_count: evidence is recorded on the checklist items (attached
+  // files, typed method entries). audit_evidence has no writer in the
+  // product, so counting it alone raised "no evidence" for every audit.
   const [stats] = (await tx.execute(sql`
     SELECT
       (SELECT COUNT(*) FROM audit_checklist WHERE audit_id = ${auditId})::int AS checklist_count,
@@ -76,7 +79,13 @@ export async function evaluateAuditGates({
       (SELECT COUNT(*) FROM audit_checklist_item ci
          JOIN audit_checklist c ON c.id = ci.checklist_id
          WHERE c.audit_id = ${auditId} AND ci.result IS NULL)::int AS unrated_items,
-      (SELECT COUNT(*) FROM audit_evidence WHERE audit_id = ${auditId})::int AS evidence_count,
+      ((SELECT COUNT(*) FROM audit_evidence WHERE audit_id = ${auditId})
+       + (SELECT COUNT(*) FROM audit_checklist_item ci
+            JOIN audit_checklist c ON c.id = ci.checklist_id
+            WHERE c.audit_id = ${auditId}
+              AND (COALESCE(cardinality(ci.evidence_ids), 0) > 0
+                   OR (jsonb_typeof(ci.method_entries) = 'array'
+                       AND jsonb_array_length(ci.method_entries) > 0))))::int AS evidence_count,
       (SELECT COUNT(*) FROM finding f
          WHERE f.org_id = ${orgId} AND f.audit_id = ${auditId} AND f.deleted_at IS NULL)::int AS finding_count,
       (SELECT COUNT(*) FROM finding f

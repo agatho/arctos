@@ -14,15 +14,20 @@
 -- options and correctIndex; an enrollment's completed lessons, progress and
 -- timestamps are what the progress route would have written lesson by lesson
 -- (progress is the share of the course's lessons completed; completion sets
--- completed_at; the route sets no expiry, so none is seeded either).
+-- completed_at).
 --
--- Not seeded:
---   * academy_certificate -- nothing in the product issues a certificate (no
---     route, job or helper writes the table). A seeded certificate would show
---     a number and a verification hash in a format the product never
---     produces. Recorded in the OP-317 register entry.
---   * academy_quiz_attempt -- written by taking a quiz, and bound to the
---     'training' retention category; it fills by using the product.
+-- Since completion is decided on the server (apps/web/src/lib/
+-- academy-completion.ts, academy-enrollment.ts) a completed enrolment has a
+-- passed quiz attempt and a certificate, and its expiry follows the course's
+-- validity. Both are seeded here exactly as the product writes them:
+--   * academy_quiz_attempt -- one passed attempt on the course's quiz for each
+--     completed enrolment, taken at the completion time.
+--   * academy_certificate -- number CERT-<UTC year>-<last twelve hex digits of
+--     the enrolment id>, SHA-256 over number|enrolment|user|course|issued-at
+--     (ISO 8601, milliseconds, UTC), expiry = issued-at + validity days.
+--
+-- The demo administrator has two open enrolments, so the course player can
+-- be tried with the account every tester signs in with.
 --
 -- Dates are fixed. Against 2026-10-20: the information security course is
 -- overdue for two people, due within six weeks for others; one person is
@@ -122,9 +127,71 @@ FROM (VALUES
   ('e3000000-0000-4000-8000-000000001011', 'e3000000-0000-4000-8000-000000000002', 'd0e1f2a3-b4c5-6789-3456-abcdef012345', 'completed',   3, '2026-06-30', '2026-05-05 09:00:00+00', '2026-05-05 09:31:00+00'),
   ('e3000000-0000-4000-8000-000000001012', 'e3000000-0000-4000-8000-000000000002', 'a7b8c9d0-e1f2-3456-0123-789abcdef012', 'completed',   3, '2026-06-30', '2026-06-11 14:00:00+00', '2026-06-11 14:26:00+00'),
   ('e3000000-0000-4000-8000-000000001013', 'e3000000-0000-4000-8000-000000000002', 'f6a7b8c9-d0e1-2345-f012-6789abcdef01', 'in_progress', 1, '2026-12-15', '2026-10-19 15:00:00+00', NULL),
+  ('e3000000-0000-4000-8000-000000001014', 'e3000000-0000-4000-8000-000000000002', 'f22a4bc0-0147-4c0d-a02f-98cf65f1e768', 'assigned',    0, '2026-12-15', NULL, NULL),
   -- phishing (finance and procurement)
   ('e3000000-0000-4000-8000-000000001021', 'e3000000-0000-4000-8000-000000000003', 'f6a7b8c9-d0e1-2345-f012-6789abcdef01', 'completed',   2, NULL, '2026-09-23 08:30:00+00', '2026-09-23 08:49:00+00'),
-  ('e3000000-0000-4000-8000-000000001022', 'e3000000-0000-4000-8000-000000000003', 'd4e5f6a7-b8c9-0123-def0-456789abcdef', 'assigned',    0, NULL, NULL, NULL)
+  ('e3000000-0000-4000-8000-000000001022', 'e3000000-0000-4000-8000-000000000003', 'd4e5f6a7-b8c9-0123-def0-456789abcdef', 'assigned',    0, NULL, NULL, NULL),
+  ('e3000000-0000-4000-8000-000000001023', 'e3000000-0000-4000-8000-000000000003', 'f22a4bc0-0147-4c0d-a02f-98cf65f1e768', 'assigned',    0, NULL, NULL, NULL)
 ) AS v(id, course, member, status, done, due, started, completed)
 JOIN academy_course c ON c.id = v.course::uuid
 ON CONFLICT DO NOTHING;
+
+-- -----------------------------------------------------------------------------
+-- Passed quiz of each completed enrolment: every question answered correctly,
+-- at the moment of completion. Ids: e3000000-0000-4000-8000-000000002NNN,
+-- NNN being the last three digits of the enrolment id.
+-- -----------------------------------------------------------------------------
+INSERT INTO academy_quiz_attempt (id, org_id, enrollment_id, lesson_id, user_id, answers_json,
+                                  score_pct, passed, attempt_number, duration_seconds, created_at)
+SELECT ('e3000000-0000-4000-8000-000000002' || right(e.id::text, 3))::uuid, e.org_id, e.id, l.id,
+       e.user_id,
+       (SELECT jsonb_agg(jsonb_build_object('questionIndex', q.ord - 1,
+                                            'selectedIndex', (q.item ->> 'correctIndex')::int)
+                         ORDER BY q.ord)
+          FROM jsonb_array_elements(l.quiz_questions_json) WITH ORDINALITY AS q(item, ord)),
+       100, true, 1, 240, e.completed_at
+FROM academy_enrollment e
+JOIN academy_lesson l ON l.course_id = e.course_id
+                     AND l.is_active
+                     AND jsonb_array_length(l.quiz_questions_json) > 0
+WHERE e.id::text LIKE 'e3000000-0000-4000-8000-000000001%'
+  AND e.status = 'completed'
+  AND e.completed_at IS NOT NULL
+ON CONFLICT (id) DO NOTHING;
+
+-- -----------------------------------------------------------------------------
+-- Certificates, in the format certificateFor() produces. Ids:
+-- e3000000-0000-4000-8000-000000003NNN.
+-- -----------------------------------------------------------------------------
+INSERT INTO academy_certificate (id, org_id, enrollment_id, user_id, course_id,
+                                 certificate_number, issued_at, expires_at, verification_hash)
+SELECT ('e3000000-0000-4000-8000-000000003' || right(e.id::text, 3))::uuid, e.org_id, e.id,
+       e.user_id, e.course_id, n.number, e.completed_at,
+       CASE WHEN c.validity_days > 0
+            THEN e.completed_at + c.validity_days * interval '24 hours' END,
+       encode(sha256(convert_to(concat_ws('|', n.number, e.id::text, e.user_id::text,
+                                          e.course_id::text,
+                                          to_char(e.completed_at AT TIME ZONE 'UTC',
+                                                  'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')),
+                                'UTF8')), 'hex')
+FROM academy_enrollment e
+JOIN academy_course c ON c.id = e.course_id
+CROSS JOIN LATERAL (
+  SELECT 'CERT-' || to_char(e.completed_at AT TIME ZONE 'UTC', 'YYYY') || '-'
+         || upper(right(replace(e.id::text, '-', ''), 12)) AS number
+) n
+WHERE e.id::text LIKE 'e3000000-0000-4000-8000-000000001%'
+  AND e.status = 'completed'
+  AND e.completed_at IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+-- The enrolment expires with its certificate. A separate statement, so that a
+-- database seeded before certificates existed catches up; it changes nothing
+-- on a second run.
+UPDATE academy_enrollment e
+   SET expires_at = c.expires_at
+  FROM academy_certificate c
+ WHERE c.enrollment_id = e.id
+   AND e.id::text LIKE 'e3000000-0000-4000-8000-000000001%'
+   AND c.expires_at IS NOT NULL
+   AND e.expires_at IS NULL;
